@@ -44,7 +44,19 @@ class CalendarScreen extends StatelessWidget {
     final days = DateTime(month.year, month.month + 1, 0).day;
     final now = DateTime.now();
 
-    return ListView(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragEnd: (details) {
+        final v = details.primaryVelocity ?? 0;
+        if (v < -250) {
+          // 左スワイプ → 翌月
+          onMonthChanged(DateTime(month.year, month.month + 1, 1));
+        } else if (v > 250) {
+          // 右スワイプ → 前月
+          onMonthChanged(DateTime(month.year, month.month - 1, 1));
+        }
+      },
+      child: ListView(
       padding: const EdgeInsets.only(bottom: 16),
       children: [
         _nav(context),
@@ -88,6 +100,7 @@ class CalendarScreen extends StatelessWidget {
           ]),
         ),
       ],
+      ),
     );
   }
 

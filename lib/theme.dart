@@ -15,12 +15,14 @@ class C {
   static const amb = Color(0xFFFFB347); // アンバー
   static const blu = Color(0xFF7FB8FF); // パチンコ
   static const pur = Color(0xFFC792EA); // トレカ
+  static const grn = Color(0xFF7FE0A0); // 公営競技
 }
 
 /// 種別アクセント色
 Color typeColor(EntryType t) => switch (t) {
       EntryType.slot => C.amb,
       EntryType.pachi => C.blu,
+      EntryType.koei => C.grn,
       EntryType.tcg => C.pur,
     };
 

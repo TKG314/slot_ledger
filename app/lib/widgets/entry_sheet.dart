@@ -412,3 +412,159 @@ class _TcgEntrySheetState extends State<TcgEntrySheet> {
     );
   }
 }
+
+/// 公営競技（競馬/競艇/競輪）入力シート。投票額/払戻金で収支を算出。
+class KoeiEntrySheet extends StatefulWidget {
+  final DateTime date;
+  final Entry? existing;
+  final ValueChanged<Entry?> onSave;
+  const KoeiEntrySheet({
+    super.key,
+    required this.date,
+    this.existing,
+    required this.onSave,
+  });
+
+  @override
+  State<KoeiEntrySheet> createState() => _KoeiEntrySheetState();
+}
+
+class _KoeiEntrySheetState extends State<KoeiEntrySheet> {
+  late RaceKind kind;
+  late final TextEditingController iy, ry, ki, ten, memo;
+
+  @override
+  void initState() {
+    super.initState();
+    final r = widget.existing;
+    kind = r?.kind ?? RaceKind.keiba;
+    iy = TextEditingController(text: r == null ? '' : comma(r.iy));
+    ry = TextEditingController(text: r == null ? '' : comma(r.ry));
+    ki = TextEditingController(text: r?.ki ?? '');
+    ten = TextEditingController(text: r?.ten ?? '');
+    memo = TextEditingController(text: r?.memo ?? '');
+    for (final c in [iy, ry]) {
+      c.addListener(() => setState(() {}));
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [iy, ry, ki, ten, memo]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _save() {
+    final e = Entry(
+      t: EntryType.koei,
+      kind: kind,
+      iy: parseNum(iy),
+      ry: parseNum(ry),
+      ki: ki.text.trim(),
+      ten: ten.text.trim(),
+      memo: memo.text.trim(),
+    );
+    widget.onSave(e.isEmpty ? null : e);
+    Navigator.of(context).pop();
+  }
+
+  Widget _numInput(String pl, TextEditingController c) => Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(pl,
+                style: const TextStyle(
+                    fontSize: 10.5, color: C.mut, letterSpacing: 1)),
+            const SizedBox(height: 3),
+            TextField(
+              controller: c,
+              keyboardType: TextInputType.number,
+              inputFormatters: [ThousandsFormatter()],
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                  fontFamily: ledFont,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600),
+              decoration: fieldDeco(hint: '0'),
+            ),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final net = parseNum(ry) - parseNum(iy);
+    return Padding(
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            sheetHeader(widget.date, EntryType.koei),
+            const SizedBox(height: 14),
+            fieldLabel('種目'),
+            SegmentedButton<RaceKind>(
+              segments: RaceKind.values
+                  .map((k) => ButtonSegment(value: k, label: Text(k.label)))
+                  .toList(),
+              selected: {kind},
+              onSelectionChanged: (s) => setState(() => kind = s.first),
+              showSelectedIcon: false,
+              style: ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                textStyle: WidgetStatePropertyAll(
+                    const TextStyle(fontSize: 13)),
+                foregroundColor: WidgetStateProperty.resolveWith((st) =>
+                    st.contains(WidgetState.selected)
+                        ? const Color(0xFF0C0E12)
+                        : C.txt),
+                backgroundColor: WidgetStateProperty.resolveWith((st) =>
+                    st.contains(WidgetState.selected) ? C.grn : C.panel2),
+                side: const WidgetStatePropertyAll(
+                    BorderSide(color: C.line)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            fieldLabel('金額（円）'),
+            Row(children: [
+              _numInput('投票額', iy),
+              const SizedBox(width: 8),
+              _numInput('払戻金', ry),
+            ]),
+            const SizedBox(height: 7),
+            calcLine('収支', net, '円'),
+            const SizedBox(height: 13),
+            fieldLabel('レース名（任意）'),
+            TextField(
+                controller: ki,
+                decoration: fieldDeco(hint: '例：日本ダービー')),
+            const SizedBox(height: 13),
+            fieldLabel('場名（任意）'),
+            TextField(
+                controller: ten,
+                decoration: fieldDeco(hint: '例：東京競馬場')),
+            const SizedBox(height: 13),
+            fieldLabel('メモ（任意）'),
+            TextField(
+                controller: memo, maxLines: 2, decoration: fieldDeco()),
+            const SizedBox(height: 18),
+            actionButtons(
+              onSave: _save,
+              onDelete: widget.existing == null
+                  ? null
+                  : () {
+                      widget.onSave(null);
+                      Navigator.of(context).pop();
+                    },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -5,6 +5,7 @@ class Stats {
   int y = 0; // 合計収支（全種別）
   int ySlot = 0; // スロット収支
   int yPachi = 0; // パチンコ収支
+  int yKoei = 0; // 公営競技収支
   int yTcg = 0; // トレカ収支
   int cSlot = 0; // 差枚合計
   int cPachi = 0; // 差玉合計
@@ -41,6 +42,17 @@ class TcgStat {
   TcgStat(this.name);
 }
 
+/// 公営競技の種目別集計
+class KoeiStat {
+  final RaceKind kind;
+  int y = 0;
+  int iy = 0;
+  int ry = 0;
+  int n = 0;
+  double? get recovery => iy > 0 ? ry * 100 / iy : null;
+  KoeiStat(this.kind);
+}
+
 class StatsService {
   static Stats compute(Iterable<DayRecord> days) {
     final s = Stats();
@@ -67,6 +79,8 @@ class StatsService {
           case EntryType.pachi:
             s.yPachi += e.y;
             s.cPachi += e.c;
+          case EntryType.koei:
+            s.yKoei += e.y;
           case EntryType.tcg:
             s.yTcg += e.y;
         }
@@ -82,7 +96,7 @@ class StatsService {
     final map = <String, MachineStat>{};
     for (final d in days) {
       for (final e in d.entries) {
-        if (e.t == EntryType.tcg) continue;
+        if (!e.t.hasDiff) continue; // スロット・パチンコのみ
         final name = e.ki.trim();
         if (name.isEmpty) continue;
         final m = map.putIfAbsent(name, () => MachineStat(name, e.t));
@@ -93,6 +107,24 @@ class StatsService {
       }
     }
     return map.values.toList()..sort((a, b) => b.y.compareTo(a.y));
+  }
+
+  /// 公営競技の種目別収支（競馬/競艇/競輪）
+  static List<KoeiStat> byKoei(Iterable<DayRecord> days) {
+    final map = <RaceKind, KoeiStat>{};
+    for (final d in days) {
+      for (final e in d.entries) {
+        if (e.t != EntryType.koei) continue;
+        final m = map.putIfAbsent(e.kind, () => KoeiStat(e.kind));
+        m.y += e.y;
+        m.iy += e.iy;
+        m.ry += e.ry;
+        m.n++;
+      }
+    }
+    final list = map.values.toList()
+      ..sort((a, b) => a.kind.index.compareTo(b.kind.index));
+    return list;
   }
 
   /// トレカ別収支（収支降順）

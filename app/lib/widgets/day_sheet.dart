@@ -48,14 +48,17 @@ class _DaySheetState extends State<DaySheet> {
       backgroundColor: C.panel,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-      builder: (_) => t == EntryType.tcg
-          ? TcgEntrySheet(
-              date: widget.date, existing: existing, onSave: onSave)
-          : GameEntrySheet(
-              type: t,
-              date: widget.date,
-              existing: existing,
-              onSave: onSave),
+      builder: (_) => switch (t) {
+        EntryType.tcg => TcgEntrySheet(
+            date: widget.date, existing: existing, onSave: onSave),
+        EntryType.koei => KoeiEntrySheet(
+            date: widget.date, existing: existing, onSave: onSave),
+        _ => GameEntrySheet(
+            type: t,
+            date: widget.date,
+            existing: existing,
+            onSave: onSave),
+      },
     );
     if (mounted) setState(() {});
   }
@@ -124,30 +127,30 @@ class _DaySheetState extends State<DaySheet> {
                 ),
               ),
             const SizedBox(height: 14),
-            Row(
-              children: EntryType.values.map((t) {
-                final last = t == EntryType.values.last;
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(right: last ? 0 : 8),
+            LayoutBuilder(builder: (ctx, bc) {
+              final w = (bc.maxWidth - 8) / 2;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: EntryType.values.map((t) {
+                  return SizedBox(
+                    width: w,
                     child: OutlinedButton(
                       onPressed: () => _openForm(t),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: typeColor(t),
                         side: BorderSide(
                             color: typeColor(t).withOpacity(.55)),
-                        padding:
-                            const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                       child: Text('＋${t.label}',
                           style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700)),
+                              fontSize: 13, fontWeight: FontWeight.w700)),
                     ),
-                  ),
-                );
-              }).toList(),
-            ),
+                  );
+                }).toList(),
+              );
+            }),
           ],
         ),
       ),

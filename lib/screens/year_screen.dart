@@ -30,6 +30,7 @@ class YearScreen extends StatelessWidget {
       if (s.y.abs() > maxAbs) maxAbs = s.y.abs();
     }
     final machines = StatsService.byMachine(repo.year(year));
+    final koeis = StatsService.byKoei(repo.year(year));
     final tcgs = StatsService.byTcg(repo.year(year));
 
     return ListView(
@@ -77,6 +78,20 @@ class YearScreen extends StatelessWidget {
                     style: TextStyle(fontSize: 13, color: C.mut))),
           ),
         ...machines.map(_machineRow),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 20, 16, 6),
+          child: Text('公営競技 種目別収支（年間）',
+              style:
+                  TextStyle(fontSize: 12, color: C.mut, letterSpacing: 2)),
+        ),
+        if (koeis.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(14),
+            child: Center(
+                child: Text('競馬・競艇・競輪の記録が表示される',
+                    style: TextStyle(fontSize: 13, color: C.mut))),
+          ),
+        ...koeis.map(_koeiRow),
         const Padding(
           padding: EdgeInsets.fromLTRB(16, 20, 16, 6),
           child: Text('トレカ別収支（年間）',
@@ -233,6 +248,41 @@ class YearScreen extends StatelessWidget {
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                   color: signColor(t.y))),
+        ],
+      ),
+    );
+  }
+
+  Widget _koeiRow(KoeiStat k) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: C.line))),
+      child: Row(
+        children: [
+          const Text('公',
+              style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: C.grn)),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(k.kind.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14))),
+          const SizedBox(width: 8),
+          Text(
+              '${k.n}日'
+              '${k.recovery == null ? '' : ' / 回収${(k.recovery! * 10).round() / 10}%'}',
+              style: const TextStyle(fontSize: 11, color: C.mut)),
+          const SizedBox(width: 10),
+          Text('${signed(k.y)}円',
+              style: TextStyle(
+                  fontFamily: ledFont,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: signColor(k.y))),
         ],
       ),
     );

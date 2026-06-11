@@ -1,40 +1,56 @@
 /// 記録の種別
-enum EntryType { slot, pachi, tcg }
+enum EntryType { slot, pachi, koei, tcg }
+
+/// 公営競技の種目
+enum RaceKind { keiba, kyotei, keirin }
+
+extension RaceKindX on RaceKind {
+  String get label => switch (this) {
+        RaceKind.keiba => '競馬',
+        RaceKind.kyotei => '競艇',
+        RaceKind.keirin => '競輪',
+      };
+}
 
 extension EntryTypeX on EntryType {
   String get label => switch (this) {
         EntryType.slot => 'スロット',
         EntryType.pachi => 'パチンコ',
+        EntryType.koei => '公営競技',
         EntryType.tcg => 'トレカ',
       };
   String get short => switch (this) {
         EntryType.slot => 'ス',
         EntryType.pachi => 'パ',
+        EntryType.koei => '公',
         EntryType.tcg => 'ト',
       };
   /// 差枚/差玉の単位
   String get unit => switch (this) {
         EntryType.slot => '枚',
         EntryType.pachi => '玉',
-        EntryType.tcg => '',
+        _ => '',
       };
   String get diffLabel => switch (this) {
         EntryType.slot => '差枚',
         EntryType.pachi => '差玉',
-        EntryType.tcg => '',
+        _ => '',
       };
+  /// 差枚/差玉を持つ種別か
+  bool get hasDiff => this == EntryType.slot || this == EntryType.pachi;
 }
 
-/// 1件の記録。スロット/パチンコは投資・回収、トレカは単価×個数と買取価格。
+/// 1件の記録。スロット/パチンコ/公営競技は投資・回収、トレカは単価×個数と買取価格。
 class Entry {
   EntryType t;
-  // スロット/パチンコ
-  int iy; // 投資（円）
-  int ry; // 回収（円）
-  int ic; // 投資（枚/玉）
-  int rc; // 回収（枚/玉）
-  String ki; // 機種名
-  String ten; // 店名
+  // スロット/パチンコ/公営競技
+  int iy; // 投資（円）= 投票額
+  int ry; // 回収（円）= 払戻金
+  int ic; // 投資（枚/玉）スロパチのみ
+  int rc; // 回収（枚/玉）スロパチのみ
+  String ki; // 機種名 / レース名
+  String ten; // 店名 / 場名
+  RaceKind kind; // 公営競技の種目
   // トレカ
   String name; // 商品名
   int unitPrice; // 購入金額（1パック/ボックス）
@@ -50,6 +66,7 @@ class Entry {
     this.rc = 0,
     this.ki = '',
     this.ten = '',
+    this.kind = RaceKind.keiba,
     this.name = '',
     this.unitPrice = 0,
     this.count = 0,
@@ -66,8 +83,8 @@ class Entry {
   /// 収支（買取価格はプラス側に算入）
   int get y => recover - invest;
 
-  /// 差枚（slot）/ 差玉（pachi）。トレカは0。
-  int get c => t == EntryType.tcg ? 0 : rc - ic;
+  /// 差枚（slot）/ 差玉（pachi）。それ以外は0。
+  int get c => t.hasDiff ? rc - ic : 0;
 
   bool get isEmpty =>
       iy == 0 && ry == 0 && ic == 0 && rc == 0 &&
@@ -77,6 +94,7 @@ class Entry {
   /// 一覧表示用タイトル
   String get title => switch (t) {
         EntryType.tcg => name.isEmpty ? 'トレカ' : name,
+        EntryType.koei => ki.isEmpty ? kind.label : '${kind.label}・$ki',
         _ => ki.isEmpty ? t.label : ki,
       };
 
@@ -87,10 +105,14 @@ class Entry {
       (e) => e.name == s('t'),
       orElse: () => EntryType.slot,
     );
+    final kind = RaceKind.values.firstWhere(
+      (e) => e.name == s('kind'),
+      orElse: () => RaceKind.keiba,
+    );
     return Entry(
       t: t,
       iy: v('iy'), ry: v('ry'), ic: v('ic'), rc: v('rc'),
-      ki: s('ki'), ten: s('ten'),
+      ki: s('ki'), ten: s('ten'), kind: kind,
       name: s('name'),
       unitPrice: v('up'), count: v('ct'), sellPrice: v('sp'),
       memo: s('memo'),
@@ -100,9 +122,11 @@ class Entry {
   Map<String, dynamic> toJson() => {
         't': t.name,
         if (t != EntryType.tcg) ...{
-          'iy': iy, 'ry': ry, 'ic': ic, 'rc': rc,
+          'iy': iy, 'ry': ry,
+          if (t.hasDiff) ...{'ic': ic, 'rc': rc},
           'ki': ki, 'ten': ten,
         },
+        if (t == EntryType.koei) 'kind': kind.name,
         if (t == EntryType.tcg) ...{
           'name': name, 'up': unitPrice, 'ct': count, 'sp': sellPrice,
         },

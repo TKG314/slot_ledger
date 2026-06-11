@@ -50,6 +50,10 @@ class CounterPanel extends StatelessWidget {
           _row([
             _cell(signed(st.ySlot), 'スロット', color: signColor(st.ySlot)),
             _cell(signed(st.yPachi), 'パチンコ', color: signColor(st.yPachi)),
+          ]),
+          const SizedBox(height: 8),
+          _row([
+            _cell(signed(st.yKoei), '公営競技', color: signColor(st.yKoei)),
             _cell(signed(st.yTcg), 'トレカ', color: signColor(st.yTcg)),
           ]),
           const SizedBox(height: 8),
